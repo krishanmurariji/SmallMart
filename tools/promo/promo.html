@@ -1,0 +1,332 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<base href="../../app/public/" />
+<style>
+  @font-face {
+    font-family: 'Jakarta';
+    src: url('../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+    font-weight: 200 800;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  body { font-family: 'Jakarta', sans-serif; color: #2b1d12; }
+  .stage { position: absolute; inset: 0; overflow: hidden; }
+  .scene { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+  .abs { position: absolute; }
+  .ic { display: inline-block; width: 1em; height: 1em; background: currentColor;
+        -webkit-mask: var(--u) center / contain no-repeat; mask: var(--u) center / contain no-repeat; vertical-align: -0.14em; }
+
+  /* phone frame */
+  .device { position: absolute; aspect-ratio: 9 / 19.5; padding: 14px; border-radius: 58px; background: #1f150d;
+            box-shadow: 0 60px 120px -40px rgba(43,29,18,.7), inset 0 0 0 3px #4a3526; }
+  .device img { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); border-radius: 44px; object-fit: cover; object-position: top; }
+  .device::before { content: ''; position: absolute; z-index: 2; top: 26px; left: 50%; width: 110px; height: 30px; margin-left: -55px; border-radius: 999px; background: #1f150d; }
+
+  .chip { position: absolute; display: inline-flex; align-items: center; gap: 14px; padding: 14px 24px 14px 14px; border-radius: 24px;
+          background: #fffdf9; border: 1px solid #ebddcb; box-shadow: 0 24px 50px -20px rgba(80,50,20,.5); font-weight: 800; font-size: 30px; white-space: nowrap; color: #2b1d12; }
+  .chip .dot { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #ffe1cc; color: #9b5227; font-size: 30px; }
+  .chip.ok .dot { background: #dcefe0; color: #2f6b3f; }
+  .chip.dark { background: #3a2618; border-color: #5a3d28; color: #fff4e6; }
+  .chip.dark .dot { background: rgba(255,171,133,.18); color: #ffb98a; }
+
+  /* A: street */
+  #A .sky { position: absolute; inset: 0; background: linear-gradient(180deg, #ffc49a 0%, #ffd9b8 38%, #fff1e2 72%); }
+  #A .sun { position: absolute; right: 12%; top: 9%; width: 170px; height: 170px; border-radius: 50%;
+            background: radial-gradient(circle at 40% 40%, #fff6c9, #ffe08a 60%, #ffcf6a); box-shadow: 0 0 90px 40px rgba(255,214,122,.45); }
+  #A .layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; transform-origin: 50% 74%; }
+  #A .scooter { position: absolute; bottom: 2%; width: 300px; }
+  #A .shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 60%, rgba(43,29,18,.25), rgba(43,29,18,.78)); }
+  #A .t1 { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-size: 92px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  #A .t1 small { display: block; margin-top: 18px; font-size: 34px; font-weight: 600; letter-spacing: 0; color: #5c4633; }
+  #A .t2 { position: absolute; left: 0; right: 0; top: 90px; text-align: center; font-size: 96px; font-weight: 800; letter-spacing: -0.04em; color: #fff4e6; line-height: 1.02; }
+  #A .t2 em { font-style: normal; color: #ffb98a; }
+  #A .phone { left: 50%; width: 400px; }
+
+  /* B: the app walkthrough */
+  #B { background: radial-gradient(60% 70% at 70% 50%, #ffd8bd 0%, #fbf3e8 60%); }
+  #B .ring { position: absolute; left: 1310px; top: 540px; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%;
+             border: 3px dashed rgba(155,82,39,.3); background: radial-gradient(circle, rgba(255,171,133,.45), rgba(255,171,133,0) 65%); }
+  #B .phone { left: 1310px; top: 540px; height: 940px; transform: translate(-50%, -50%); }
+  #B .phone img { opacity: 0; }
+  #B .copy { position: absolute; left: 150px; top: 50%; width: 760px; }
+  #B .step { position: absolute; left: 0; top: 0; transform: translateY(-50%); width: 760px; }
+  #B .kicker { display: inline-flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 999px; background: #ffe1cc; color: #9b5227; font-weight: 800; font-size: 28px; }
+  #B .kicker .ic { font-size: 32px; }
+  #B h2 { margin: 26px 0 22px; font-size: 104px; line-height: .98; font-weight: 800; letter-spacing: -0.045em; }
+  #B h2 em { font-style: normal; color: #9b5227; }
+  #B p { font-size: 38px; line-height: 1.35; color: #75634f; font-weight: 500; }
+  #B .float { position: absolute; width: 150px; filter: drop-shadow(0 20px 24px rgba(80,50,20,.22)); }
+  #B .dots { position: absolute; left: 150px; bottom: 90px; display: flex; gap: 14px; }
+  #B .dots i { width: 60px; height: 8px; border-radius: 4px; background: #ebddcb; overflow: hidden; position: relative; }
+  #B .dots i b { position: absolute; inset: 0; background: #9b5227; transform-origin: left; transform: scaleX(0); }
+
+  /* C: shop owners */
+  #C { background: radial-gradient(50% 60% at 75% 45%, rgba(194,86,42,.45), transparent 70%), linear-gradient(160deg, #2b1d12, #3d2615); color: #fff4e6; }
+  #C .copy { position: absolute; left: 150px; top: 50%; transform: translateY(-50%); width: 820px; }
+  #C .kicker { display: inline-flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 999px; background: rgba(255,171,133,.16); color: #ffb98a; font-weight: 800; font-size: 28px; }
+  #C h2 { margin: 26px 0 22px; font-size: 100px; line-height: .98; font-weight: 800; letter-spacing: -0.045em; }
+  #C h2 em { font-style: normal; color: #ffb98a; }
+  #C p { font-size: 36px; line-height: 1.35; color: #e2cdb8; }
+  #C .pulse { position: absolute; left: 1160px; top: 540px; width: 600px; height: 600px; margin: -300px 0 0 -300px; border-radius: 50%; border: 4px solid rgba(255,185,138,.6); }
+  #C .phoneA { left: 1160px; top: 540px; height: 900px; transform: translate(-50%, -50%); }
+  #C .phoneB { left: 1600px; top: 560px; height: 760px; transform: translate(-50%, -50%) rotate(8deg); }
+  #C .tap { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; background: rgba(255,255,255,.5); border: 4px solid #fff; }
+
+  /* D: features */
+  #D { background: linear-gradient(180deg, #fbf3e8, #ffe6d2); }
+  #D h2 { position: absolute; left: 0; right: 0; top: 110px; text-align: center; font-size: 84px; font-weight: 800; letter-spacing: -0.04em; }
+  #D h2 em { font-style: normal; color: #9b5227; }
+  #D .grid { position: absolute; left: 150px; right: 150px; top: 330px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px; }
+  #D .card { padding: 44px 34px; border-radius: 36px; background: #fffdf9; border: 1px solid #ebddcb; box-shadow: 0 30px 60px -30px rgba(80,50,20,.45); }
+  #D .card .icon { width: 110px; height: 110px; border-radius: 32px; display: grid; place-items: center; background: #ffe1cc; color: #9b5227; font-size: 64px; }
+  #D .card h3 { margin: 30px 0 12px; font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+  #D .card p { font-size: 27px; line-height: 1.4; color: #75634f; }
+  #D .prod { position: absolute; width: 130px; filter: drop-shadow(0 18px 22px rgba(80,50,20,.2)); }
+
+  /* E: end card */
+  #E { background: linear-gradient(180deg, #120c22 0%, #2a1638 45%, #5b2b2a 100%); color: #fff4e6; text-align: center; }
+  #E .star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff4e6; box-shadow: 0 0 8px #fff4e6; }
+  #E .shop { position: absolute; left: 50%; bottom: -70px; width: 1250px; transform: translateX(-50%); filter: brightness(.6) saturate(1.25) drop-shadow(0 0 80px rgba(255,190,110,.35)); }
+  #E .card { position: absolute; left: 50%; top: 56px; width: 1200px; transform: translateX(-50%); }
+  #E .logo { width: 170px; height: 170px; border-radius: 44px; box-shadow: 0 30px 70px rgba(0,0,0,.5); }
+  #E h1 { margin: 26px 0 8px; font-size: 130px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+  #E .tag { font-size: 46px; font-weight: 600; color: #ffcfb0; }
+  #E .url { display: inline-flex; align-items: center; gap: 14px; margin-top: 38px; padding: 18px 40px; border-radius: 999px; background: #fff4e6; color: #8a4420; font-size: 42px; font-weight: 800; }
+  #E .platforms { margin-top: 26px; font-size: 30px; color: #e2cdb8; font-weight: 600; letter-spacing: .02em; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- A: the street walks into the shop -->
+  <section class="scene" id="A">
+    <div class="sky"></div>
+    <div class="sun"></div>
+    <img class="layer far" src="landing/art/far.svg" />
+    <img class="layer mid" src="landing/art/mid.svg" />
+    <img class="layer shop" src="landing/art/shop.svg" />
+    <img class="layer fg" src="landing/art/fg.svg" />
+    <img class="scooter" src="landing/art/scooter.svg" />
+    <div class="t1">Your neighbourhood kirana<small>The shop you have trusted for years</small></div>
+    <div class="shade"></div>
+    <div class="t2">…now on<br /><em>your phone.</em></div>
+    <div class="device phone"><img src="landing/screens/home.webp" style="opacity:1" /></div>
+  </section>
+
+  <!-- B: four steps of an order -->
+  <section class="scene" id="B">
+    <div class="ring"></div>
+    <img class="float f1" src="landing/art/p-atta.svg" />
+    <img class="float f2" src="landing/art/p-milk.svg" />
+    <img class="float f3" src="landing/art/p-chai.svg" />
+    <img class="float f4" src="landing/art/p-tomato.svg" />
+    <img class="float f5" src="landing/art/p-biscuit.svg" />
+    <img class="float f6" src="landing/art/p-banana.svg" />
+    <div class="device phone">
+      <img data-s="0" src="landing/screens/home.webp" />
+      <img data-s="1" src="landing/screens/store.webp" />
+      <img data-s="2" src="landing/screens/cart.webp" />
+      <img data-s="3" src="landing/screens/tracking.webp" />
+    </div>
+    <div class="copy">
+      <div class="step" data-s="0"><span class="kicker"><i class="ic" style="--u:url(icons/duotone/map-pin.svg)"></i>Step 1</span><h2>Find shops<br /><em>near you</em></h2><p>Kirana stores, dairies and vegetable shops around you, with what they have today.</p></div>
+      <div class="step" data-s="1"><span class="kicker"><i class="ic" style="--u:url(icons/duotone/shopping-bag.svg)"></i>Step 2</span><h2>Fill your bag<br /><em>in seconds</em></h2><p>Every aisle of the shop, with MRP and how much you save.</p></div>
+      <div class="step" data-s="2"><span class="kicker"><i class="ic" style="--u:url(icons/duotone/wallet.svg)"></i>Step 3</span><h2>Pay cash<br /><em>or UPI</em></h2><p>Cash on delivery, or UPI that the shop confirms before packing.</p></div>
+      <div class="step" data-s="3"><span class="kicker"><i class="ic" style="--u:url(icons/duotone/moped.svg)"></i>Step 4</span><h2>Track it<br /><em>to your door</em></h2><p>Accepted, packed, on the way, delivered. Every step, live.</p></div>
+    </div>
+    <div class="chip c0"><span class="dot"><i class="ic" style="--u:url(icons/duotone/storefront.svg)"></i></span>3 shops deliver to you</div>
+    <div class="chip c1"><span class="dot"><i class="ic" style="--u:url(icons/duotone/tag.svg)"></i></span>You save ₹44</div>
+    <div class="chip ok c2"><span class="dot"><i class="ic" style="--u:url(icons/duotone/seal-check.svg)"></i></span>UPI payment confirmed</div>
+    <div class="chip c3"><span class="dot"><i class="ic" style="--u:url(icons/duotone/moped.svg)"></i></span>Arriving in 20 min</div>
+    <div class="dots"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+  </section>
+
+  <!-- C: shop owners -->
+  <section class="scene" id="C">
+    <div class="copy">
+      <span class="kicker"><i class="ic" style="--u:url(icons/duotone/storefront.svg)"></i>For shop owners</span>
+      <h2>Never miss<br /><em>an order.</em></h2>
+      <p>Every new order rings on screen with the stock left for each item. Accept or decline in one tap.</p>
+    </div>
+    <div class="pulse p1"></div><div class="pulse p2"></div>
+    <div class="device phoneB"><img src="landing/screens/owner.webp" /></div>
+    <div class="device phoneA"><img src="landing/screens/alert.webp" /></div>
+    <div class="tap"></div>
+    <div class="chip dark k0"><span class="dot"><i class="ic" style="--u:url(icons/fill/bell.svg)"></i></span>New order · ₹1,090</div>
+    <div class="chip ok k1"><span class="dot"><i class="ic" style="--u:url(icons/duotone/check-circle.svg)"></i></span>Order accepted</div>
+  </section>
+
+  <!-- D: what shops get -->
+  <section class="scene" id="D">
+    <h2>Built for <em>kirana shops</em></h2>
+    <img class="prod q1" src="landing/art/p-dal.svg" />
+    <img class="prod q2" src="landing/art/p-oil.svg" />
+    <img class="prod q3" src="landing/art/p-spice.svg" />
+    <img class="prod q4" src="landing/art/p-rice.svg" />
+    <div class="grid">
+      <div class="card"><span class="icon"><i class="ic" style="--u:url(icons/duotone/camera.svg)"></i></span><h3>Add items from a photo</h3><p>Snap the pack. Name, size and MRP fill in.</p></div>
+      <div class="card"><span class="icon"><i class="ic" style="--u:url(icons/duotone/package.svg)"></i></span><h3>Stock keeps itself</h3><p>Goes down with every order, warns before you run out.</p></div>
+      <div class="card"><span class="icon"><i class="ic" style="--u:url(icons/duotone/qr-code.svg)"></i></span><h3>UPI without worry</h3><p>Check the payment before you pack the order.</p></div>
+      <div class="card"><span class="icon"><i class="ic" style="--u:url(icons/duotone/device-mobile.svg)"></i></span><h3>Phone, PC or web</h3><p>Android, iPhone, Windows and the browser.</p></div>
+    </div>
+  </section>
+
+  <!-- E: end card -->
+  <section class="scene" id="E">
+    <div class="stars"></div>
+    <img class="shop" src="landing/art/shop.svg" />
+    <div class="card">
+      <img class="logo" src="brand/logo-mark.svg" />
+      <h1>Small Mart</h1>
+      <div class="tag">Your kirana, now on your phone.</div>
+      <div class="url"><i class="ic" style="--u:url(icons/duotone/globe.svg)"></i>smallmart.pages.dev</div>
+      <div class="platforms">Android · iPhone · Windows · Web</div>
+    </div>
+  </section>
+
+  <div id="fade"></div>
+</div>
+
+<script>
+  // ---------- timeline helpers ----------
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const out = (x) => 1 - Math.pow(1 - x, 3);
+  const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  /** 0 → 1 between a and b, eased. */
+  const seg = (t, a, b, f = ease) => f(clamp((t - a) / (b - a)));
+  /** fades in over [a, a+d] and out over [b-d, b] */
+  const life = (t, a, b, d = 0.4) => Math.min(seg(t, a, a + d), 1 - seg(t, b - d, b));
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const css = (el, o) => Object.assign(el.style, o);
+
+  // Scene times (beat-matched: 100 bpm, one beat = 0.6 s)
+  const T = { A: [0, 9.6], B: [9.0, 28.8], C: [28.2, 36.6], D: [36.0, 41.4], E: [40.8, 46.2] };
+  const STEP = [9.0, 13.8, 18.6, 23.4, 28.2];
+  const DURATION = 46.2;
+
+  // stars for the end card
+  const stars = $('#E .stars');
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('i'); s.className = 'star';
+    css(s, { left: ((i * 47) % 97) + 1.5 + '%', top: ((i * 29) % 55) + 2 + '%' }); s.dataset.k = i; stars.appendChild(s);
+  }
+
+  window.render = function (t) {
+    // scene visibility with short crossfades
+    for (const [id, [a, b]] of Object.entries(T)) {
+      const o = id === 'A' ? 1 - seg(t, b - 0.6, b) : life(t, a, b, 0.6);
+      $('#' + id).style.opacity = t < a - 0.01 || t > b + 0.01 ? 0 : o;
+    }
+
+    // ---------- A: street ----------
+    if (t < T.A[1] + 0.1) {
+      const push = seg(t, 0, 3.6, (x) => x);
+      const walk = seg(t, 3.2, 8.4);
+      const s = (k) => `scale(${1 + push * 0.04 + walk * k})`;
+      $('#A .far').style.transform = s(0.08);
+      $('#A .mid').style.transform = s(0.3) + ` translateY(${walk * 20}px)`;
+      $('#A .shop').style.transform = s(1.3);
+      css($('#A .fg'), { transform: `${s(2.4)} translateY(${walk * 12}%)`, transformOrigin: '50% 100%', opacity: 1 - walk * 1.4 });
+      $('#A .sun').style.transform = `translateY(${t * 18}px)`;
+      $('#A .scooter').style.transform = `translateX(${-420 + seg(t, 0.8, 7.2, (x) => x) * 2600}px) translateY(${Math.sin(t * 18) * 3}px)`;
+      const t1 = life(t, 0.5, 3.4, 0.6);
+      css($('#A .t1'), { opacity: t1, transform: `translateY(${(1 - seg(t, 0.5, 1.3, out)) * 40 - seg(t, 2.8, 3.4) * 60}px)` });
+      const q = seg(t, 6.0, 7.8);
+      $('#A .shade').style.opacity = q;
+      css($('#A .t2'), { opacity: seg(t, 6.6, 7.4), transform: `translateY(${(1 - seg(t, 6.6, 7.6, out)) * 50}px)` });
+      css($('#A .phone'), { top: '420px', transform: `translateX(-50%) translateY(${(1 - seg(t, 6.4, 8.2, out)) * 900}px) rotate(${(1 - seg(t, 6.4, 8.2)) * 8}deg)` });
+    }
+
+    // ---------- B: the four steps ----------
+    if (t > T.B[0] - 0.1 && t < T.B[1] + 0.1) {
+      const step = clamp(STEP.findIndex((x, i) => t >= x && t < STEP[i + 1]), 0, 3);
+      $$('#B .phone img').forEach((img, i) => {
+        const a = STEP[i], b = STEP[i + 1];
+        const o = i === 0 ? 1 - seg(t, b - 0.35, b + 0.15) : i === 3 ? seg(t, a - 0.15, a + 0.35) : life(t, a - 0.15, b + 0.15, 0.5);
+        css(img, { opacity: o, transform: `translateY(${(1 - seg(t, a - 0.15, a + 0.45, out)) * 30}px)` });
+      });
+      $$('#B .step').forEach((el, i) => {
+        const a = STEP[i], b = STEP[i + 1];
+        const inn = seg(t, a, a + 0.6, out), go = seg(t, b - 0.4, b);
+        css(el, { opacity: Math.min(inn, 1 - go), transform: `translateY(calc(-50% + ${(1 - inn) * 60 - go * 40}px))` });
+      });
+      // chips pop in a beat after each step starts
+      const chipPos = [[700, 250], [1560, 690], [700, 760], [1520, 220]];
+      $$('#B .chip').forEach((el, i) => {
+        const a = STEP[i] + 0.6, b = STEP[i + 1] - 0.1;
+        const p = seg(t, a, a + 0.5, back);
+        css(el, { left: chipPos[i][0] + 'px', top: chipPos[i][1] + 'px', opacity: life(t, a, b, 0.3), transform: `scale(${0.7 + 0.3 * p}) translateY(${Math.sin(t * 2 + i) * 6}px)` });
+      });
+      // phone entrance from scene A's position, slight bob
+      const enter = seg(t, 9.0, 9.9, out);
+      $('#B .phone').style.transform = `translate(-50%, -50%) translateY(${(1 - enter) * 120 + Math.sin(t * 1.4) * 8}px) rotate(${Math.sin(t * 0.7) * 1.2}deg)`;
+      $('#B .ring').style.transform = `rotate(${t * 14}deg) scale(${0.8 + enter * 0.2})`;
+      // floating groceries; in step 2 they fly into the phone
+      const fl = [[930, 110, 1.2], [1750, 130, 0.8], [1700, 860, 1.1], [960, 870, 0.7], [1840, 470, 0.9], [880, 520, 1.0]];
+      $$('#B .float').forEach((el, i) => {
+        const [x, y, d] = fl[i];
+        const fly = i < 3 ? seg(t, 14.6 + i * 0.35, 15.5 + i * 0.35) * (1 - seg(t, 18.4, 19.0)) : 0;
+        const tx = x + (1310 - x) * fly, ty = y + (560 - y) * fly;
+        css(el, { left: tx - 75 + 'px', top: ty - 90 + Math.sin(t * 1.3 + i) * 14 * d + 'px', opacity: enter * (1 - fly * 0.9), transform: `rotate(${Math.sin(t * 0.8 + i) * 10 * d + fly * 180}deg) scale(${1 - fly * 0.7})` });
+      });
+      $$('#B .dots b').forEach((b, i) => (b.style.transform = `scaleX(${clamp((t - STEP[i]) / (STEP[i + 1] - STEP[i]))})`));
+    }
+
+    // ---------- C: shop owners ----------
+    if (t > T.C[0] - 0.1 && t < T.C[1] + 0.1) {
+      const a = T.C[0];
+      const inn = seg(t, a, a + 0.9, out);
+      css($('#C .copy'), { opacity: seg(t, a + 0.2, a + 0.9), transform: `translateY(calc(-50% + ${(1 - inn) * 60}px))` });
+      css($('#C .phoneA'), { transform: `translate(-50%, -50%) translateY(${(1 - inn) * 700}px) rotate(${-4 + Math.sin(t * 9) * (t < a + 3.6 ? 1.5 : 0)}deg)` });
+      css($('#C .phoneB'), { transform: `translate(-50%, -50%) translateX(${(1 - seg(t, a + 0.4, a + 1.4, out)) * 600}px) rotate(8deg)`, opacity: seg(t, a + 0.4, a + 1.2) });
+      $$('#C .pulse').forEach((p, i) => {
+        const k = ((t - a - 0.6 + i * 0.6) % 1.2) / 1.2;
+        css(p, { opacity: t > a + 0.6 && t < a + 3.8 ? (1 - k) * 0.8 : 0, transform: `scale(${0.6 + k * 0.7})` });
+      });
+      const ring = seg(t, a + 0.8, a + 1.3, back);
+      css($('#C .k0'), { left: '700px', top: '150px', opacity: life(t, a + 0.8, a + 4.0, 0.3), transform: `scale(${0.7 + 0.3 * ring})` });
+      // the owner taps Accept (bottom right of the alert screen)
+      const tapT = a + 3.6;
+      const tapP = seg(t, tapT - 0.8, tapT, ease);
+      css($('.tap'), { left: 1260 + (1 - tapP) * 260 + 'px', top: 950 + (1 - tapP) * 120 + 'px', opacity: life(t, tapT - 0.8, tapT + 0.5, 0.25), transform: `scale(${t > tapT && t < tapT + 0.25 ? 0.8 : 1})` });
+      const ok = seg(t, tapT + 0.2, tapT + 0.7, back);
+      css($('#C .k1'), { left: '930px', top: '820px', opacity: seg(t, tapT + 0.2, tapT + 0.5), transform: `scale(${0.6 + 0.4 * ok})` });
+    }
+
+    // ---------- D: features ----------
+    if (t > T.D[0] - 0.1 && t < T.D[1] + 0.1) {
+      const a = T.D[0];
+      css($('#D h2'), { opacity: seg(t, a, a + 0.6), transform: `translateY(${(1 - seg(t, a, a + 0.7, out)) * 40}px)` });
+      $$('#D .card').forEach((c, i) => {
+        const p = seg(t, a + 0.4 + i * 0.3, a + 1.1 + i * 0.3, back);
+        css(c, { opacity: clamp(p * 1.4), transform: `translateY(${(1 - p) * 120}px) scale(${0.85 + 0.15 * p})` });
+      });
+      const qs = [[120, 160], [1700, 120], [180, 870], [1690, 880]];
+      $$('#D .prod').forEach((q, i) => css(q, { left: qs[i][0] + 'px', top: qs[i][1] + Math.sin(t * 1.5 + i) * 14 + 'px', opacity: seg(t, a + 0.3, a + 1), transform: `rotate(${Math.sin(t + i) * 12}deg)` }));
+    }
+
+    // ---------- E: end card ----------
+    if (t > T.E[0] - 0.1) {
+      const a = T.E[0];
+      css($('#E .shop'), { transform: `translateX(-50%) translateY(${(1 - seg(t, a, a + 2.4, out)) * 260}px)` });
+      const pop = seg(t, a + 0.5, a + 1.2, back);
+      css($('#E .logo'), { transform: `scale(${pop}) rotate(${(1 - pop) * -20}deg)` });
+      css($('#E h1'), { opacity: seg(t, a + 0.9, a + 1.5), transform: `translateY(${(1 - seg(t, a + 0.9, a + 1.6, out)) * 40}px)` });
+      css($('#E .tag'), { opacity: seg(t, a + 1.3, a + 1.9) });
+      css($('#E .url'), { opacity: seg(t, a + 1.9, a + 2.4), transform: `scale(${0.8 + 0.2 * seg(t, a + 1.9, a + 2.5, back)})` });
+      css($('#E .platforms'), { opacity: seg(t, a + 2.4, a + 3.0) });
+      $$('#E .star').forEach((s) => (s.style.opacity = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + +s.dataset.k))));
+    }
+
+    $('#fade').style.opacity = Math.max(1 - seg(t, 0, 0.5), seg(t, DURATION - 0.7, DURATION));
+  };
+  window.DURATION = DURATION;
+  render(0);
+</script>
+</body>
+</html>
