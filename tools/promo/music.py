@@ -6,7 +6,7 @@ import numpy as np
 SR = 44100
 BPM = 100
 BEAT = 60 / BPM
-DUR = 46.2
+DUR = 50.4
 N = int(SR * DUR)
 rng = np.random.default_rng(3)
 mix = np.zeros((N, 2))
@@ -76,7 +76,7 @@ for b in range(total_beats):
     t0 = b * BEAT
     ci = (b // bar_beats) % 4
     chord = chords[ci]
-    ending = t0 >= 44.4
+    ending = t0 >= 48.6
     if ending:
         break
     # guitar: arpeggio on 8ths
@@ -109,11 +109,52 @@ mel = [
 for start, n, length in mel:
     add(flute(note_hz(n), length * BEAT), start * BEAT, pan=0.2, gain=1.0)
 
-# final chord at 44.4 s, ringing out
+# final chord, ringing out
+END = 48.6
 for n in [50, 62, 66, 69, 74, 78]:
-    add(pluck(note_hz(n), 3.0, 0.8), 44.4 + (n % 5) * 0.025, pan=-0.2, gain=0.24)
-add(bayan(1.0), 44.4, gain=0.6)
-add(flute(note_hz(86), 1.6), 44.4, gain=0.8)
+    add(pluck(note_hz(n), 3.0, 0.8), END + (n % 5) * 0.025, pan=-0.2, gain=0.24)
+add(bayan(1.0), END, gain=0.6)
+add(flute(note_hz(86), 1.6), END, gain=0.8)
+
+# ---- sound effects, timed to the picture ----
+def whoosh(dur=0.9):
+    t = np.arange(int(SR * dur)) / SR
+    noise = rng.normal(0, 1, len(t))
+    # sweep a simple one-pole low-pass from dark to bright and back
+    cut = 0.02 + 0.5 * np.sin(np.pi * t / dur) ** 2
+    out = np.zeros_like(noise); y = 0.0
+    for i in range(len(noise)):
+        y += cut[i] * (noise[i] - y); out[i] = y
+    return out * np.sin(np.pi * t / dur) ** 2 * 0.5
+
+def click():
+    t = np.arange(int(SR * 0.03)) / SR
+    return (np.sin(2 * np.pi * 2400 * t) * np.exp(-t * 400) + rng.normal(0, 1, len(t)) * np.exp(-t * 900) * 0.3) * 0.35
+
+def ding():
+    out = np.zeros(int(SR * 1.4))
+    for k, (f, d) in enumerate([(1318.5, 0.0), (1760.0, 0.14)]):
+        t = np.arange(int(SR * 1.2)) / SR
+        tone = (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 8)) * np.exp(-t * 3.5)
+        i = int(d * SR); out[i:i + len(t)] += tone[: len(out) - i]
+    return out * 0.35
+
+def chime():
+    out = np.zeros(int(SR * 1.6))
+    for k, n in enumerate([74, 78, 81, 86]):
+        t = np.arange(int(SR * 1.2)) / SR
+        tone = np.sin(2 * np.pi * note_hz(n) * t) * np.exp(-t * 4) + 0.2 * np.sin(4 * np.pi * note_hz(n) * t) * np.exp(-t * 9)
+        i = int(k * 0.07 * SR); out[i:i + len(t)] += tone[: len(out) - i]
+    return out * 0.22
+
+for at in [7.3, 28.7, 37.5, 42.9]:
+    add(whoosh(), at, pan=0.0, gain=0.9)
+for at in [12.8, 15.0, 16.0, 17.5, 22.3, 32.2, 34.8]:
+    add(click(), at, pan=0.3, gain=1.0)
+add(ding(), 30.6, pan=0.25, gain=1.0)
+add(ding(), 31.35, pan=0.25, gain=0.7)
+for at in [20.2, 35.0]:
+    add(chime(), at, pan=0.1, gain=1.0)
 
 # simple room reverb (a few decaying echoes) and gentle compression
 wet = np.zeros_like(mix)
