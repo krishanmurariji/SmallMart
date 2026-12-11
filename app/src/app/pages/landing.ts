@@ -4,6 +4,7 @@ import { IonContent } from '@ionic/angular';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth.service';
 import { AppIcon } from '../core/icon';
+import { PromoFilm } from '../core/promo-film';
 
 interface Feature {
   icon: string;
@@ -43,7 +44,7 @@ interface Step extends Feature {
  */
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, IonContent, AppIcon],
+  imports: [RouterLink, IonContent, AppIcon, PromoFilm],
   template: `
     <ion-content class="lp-content" [scrollEvents]="true" (ionScroll)="onScroll($event.detail.scrollTop)">
       <div #page class="lp" [class.still]="still" (pointermove)="tilt($event)" (pointerleave)="tilt(null)">
@@ -54,6 +55,7 @@ interface Step extends Feature {
           </a>
           <nav class="lp-links" aria-label="Sections">
             <a href="#features" (click)="go($event, 'features')">Features</a>
+            <a href="#film" (click)="go($event, 'film')">Watch</a>
             <a href="#how" (click)="go($event, 'how')">How it works</a>
             <a href="#shops" (click)="go($event, 'shops')">For shops</a>
             <a href="#download" (click)="go($event, 'download')">Download</a>
@@ -123,6 +125,15 @@ interface Step extends Feature {
               </article>
             }
           </div>
+        </section>
+
+        <!-- The promo film: a cut made for this screen's shape -->
+        <section id="film" class="lp-film">
+          <div class="lp-head reveal">
+            <span class="lp-kicker">See it in action</span>
+            <h2>Small Mart in 50 seconds</h2>
+          </div>
+          <div class="reveal"><app-promo-film /></div>
         </section>
 
         <!-- 3. The phone walks through an order -->

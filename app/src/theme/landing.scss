@@ -1771,3 +1771,104 @@ ion-content.auth-bg {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   The promo film. The component picks a 9:16, 4:5, 1:1 or 16:9 cut for the screen; --ratio is that cut's
+   width / height, so the frame always fits the film exactly.
+   ========================================================================== */
+.lp-film {
+  padding: 90px 24px 110px;
+  background: linear-gradient(180deg, var(--sm-page), color-mix(in srgb, var(--sm-soft) 40%, var(--sm-page)));
+
+  .lp-head {
+    margin-bottom: 34px;
+  }
+
+  @media (max-width: 560px) {
+    padding: 70px 12px 80px;
+  }
+}
+
+.film {
+  --ratio: 1.7778;
+  position: relative;
+  margin: 0 auto;
+  aspect-ratio: var(--ratio);
+  /* as wide as the page allows, but never taller than most of the screen */
+  width: min(1180px, 100%, calc(86svh * var(--ratio)));
+  border-radius: 28px;
+  overflow: hidden;
+  background: #1a100a;
+  box-shadow: 0 40px 90px -40px rgba(43, 29, 18, 0.7);
+
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (max-width: 560px) {
+    border-radius: 20px;
+  }
+}
+
+.film-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 96px;
+  height: 96px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 250, 243, 0.9);
+  color: #9b5227;
+  font-size: 40px;
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.25s var(--sm-spring);
+
+  &:hover {
+    transform: scale(1.06);
+  }
+}
+
+.film-bar {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 0.3s;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(26, 16, 10, 0.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff4e6;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    app-icon {
+      font-size: 18px;
+    }
+  }
+}
+
+.film:hover .film-bar,
+.film:focus-within .film-bar,
+.film.playing .film-bar {
+  opacity: 1;
+}
