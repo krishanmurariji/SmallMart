@@ -1,15 +1,19 @@
+// node shot.js page.html outDir width height [render from to fps] | [times...]
 const { chromium } = require('playwright');
-const [html, out, fps] = process.argv.slice(2);
+const [html, out, w, h, ...rest] = process.argv.slice(2);
 (async () => {
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
-  const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  await p.goto('file://' + html); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(1000);
-  const total = Math.round((await p.evaluate(() => window.DURATION)) * +fps);
-  const from = +(process.argv[5] || 0), to = +(process.argv[6] || total);
-  for (let i = from; i < Math.min(to, total); i++) {
-    await p.evaluate((t) => render(t), i / +fps);
-    await p.screenshot({ path: `${out}/f${String(i).padStart(5, '0')}.jpg`, quality: 92 });
+  const p = await b.newPage({ viewport: { width: +w, height: +h } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(`file://${html}?w=${w}&h=${h}`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(800);
+  if (rest[0] === 'render') {
+    const fps = +(rest[3] || 30), total = Math.round((await p.evaluate(() => window.DURATION)) * fps);
+    const from = +(rest[1] || 0), to = Math.min(+(rest[2] || total), total);
+    for (let i = from; i < to; i++) { await p.evaluate((t) => render(t), i / fps); await p.screenshot({ path: `${out}/f${String(i).padStart(5, '0')}.jpg`, quality: 92 }); }
+    console.log('frames', from, to);
+  } else {
+    for (const t of rest) { await p.evaluate((t) => render(t), +t); await p.screenshot({ path: `${out}/${w}x${h}-${String(t).padStart(5, '0')}.jpg`, quality: 80 }); }
   }
-  console.log('frames', total);
+  console.log('errors:', errs.length ? errs.slice(0, 5).join(' | ') : 'none');
   await b.close();
 })();
