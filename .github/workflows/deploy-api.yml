@@ -177,6 +177,7 @@ jobs:
           $base = $env:API_URL.TrimEnd('/')
           $url = "$base/health"
           $lastError = ''
+          $lastBody = ''
           for ($i = 1; $i -le 8; $i++) {
             try {
               $r = Invoke-WebRequest -Uri $url -TimeoutSec 30 -UseBasicParsing
@@ -184,9 +185,22 @@ jobs:
             } catch {
               $e = $_.Exception
               $lastError = if ($e.InnerException) { "$($e.Message) $($e.InnerException.Message)" } else { $e.Message }
+              $lastBody = if ($e.Response -and [int]$e.Response.StatusCode -eq 503) { "$($_.ErrorDetails.Message)" } else { '' }
               Write-Host "Try $i of 8: $lastError"
             }
             Start-Sleep -Seconds 12
+          }
+
+          # 503 comes from the API itself: it runs, and /health says what it is missing.
+          $health = if ($lastBody) { try { $lastBody | ConvertFrom-Json } catch { $null } } else { $null }
+          if ($health) {
+            Write-Host "The API answered: $lastBody"
+            if ($health.database -eq 'unreachable') {
+              Write-Host "::error::The API is running but cannot reach its database. A free Supabase project pauses after a week without use: restore it in the Supabase dashboard and the API picks it up within a few minutes, no new deploy needed. Otherwise check the API_CONNECTION_STRING secret. See docs/DEPLOY-MONSTERASP.md"
+            } else {
+              Write-Host "::error::The API is running and reaches its database, but setting the database up (migrations, first admin) failed. Run this workflow again with 'startup logs' ticked and read the newest file in the logs folder on the server. See docs/DEPLOY-MONSTERASP.md"
+            }
+            exit 1
           }
 
           # Tell an HTTPS problem apart from an app that does not start: ask the plain http address without

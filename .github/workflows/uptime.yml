@@ -1,0 +1,123 @@
+# Checks every 30 minutes that the API answers and can reach its database.
+#
+# - Each check makes the API run a small query, which should keep a free Supabase project from ever being idle long
+#   enough to be paused. A project that is already paused cannot be woken this way: restore it in the Supabase
+#   dashboard.
+# - When the API stops answering, this opens an issue "The API is down". GitHub emails you about it, as it does for
+#   any new issue in your repository. When the API answers again the issue gets a comment and is closed. That is one
+#   email when it breaks and one when it is fixed, not one every half hour, so the runs themselves stay green while
+#   the API is down: the open issue is the alarm.
+# - GitHub turns scheduled workflows off in a public repository after 60 days without a commit. It emails a warning
+#   first; turn the workflow back on in the Actions tab.
+#
+# Needs API_URL (a repository variable or secret, the same one Deploy API uses): the API's address.
+name: Uptime check
+
+on:
+  schedule:
+    # Minutes 7 and 37 rather than 0 and 30: GitHub delays scheduled runs at the top of the hour the most.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the API
+        id: health
+        env:
+          API_URL: ${{ vars.API_URL || secrets.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::notice::Add the API_URL variable (your API address) to turn this check on."
+            echo "state=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          url="${API_URL%/}/health"
+
+          # A host that stopped the site for being idle needs a little while to start it again, so try a few times.
+          for i in 1 2 3 4; do
+            code=$(curl -s -o "$RUNNER_TEMP/body" -w '%{http_code}' -m 60 "$url" || true)
+            [ "$code" = "200" ] && break
+            echo "Try $i of 4: HTTP ${code:-000}"
+            [ "$i" -lt 4 ] && sleep 20
+          done
+
+          body=$(head -c 2000 "$RUNNER_TEMP/body" 2>/dev/null | tr -d '\r\n' || true)
+          if [ "$code" = "200" ]; then
+            echo "The API answered: $body"
+            echo "state=up" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The host's own error page (such as "500.30 app failed to start") is summed up by its title.
+          title=$(printf '%s' "$body" | grep -oiE '<title>[^<]*' | head -1 | sed -E 's/<title>[[:space:]]*//I; s/[[:space:]]+$//')
+          detail=$(printf '%s' "${title:-$body}" | head -c 300 | tr -d '`')
+          echo "::error::The API did not answer as it should: HTTP ${code:-000}. ${detail}"
+          {
+            echo "state=down"
+            echo "code=${code:-000}"
+            echo "detail=$detail"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or close the "API is down" issue
+        if: steps.health.outputs.state == 'up' || steps.health.outputs.state == 'down'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STATE: ${{ steps.health.outputs.state }}
+          CODE: ${{ steps.health.outputs.code }}
+          DETAIL: ${{ steps.health.outputs.detail }}
+          OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --label api-down --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
+
+          if [ "$STATE" = "up" ]; then
+            if [ -n "$open" ]; then
+              since=$(gh issue view "$open" --json createdAt --jq .createdAt)
+              minutes=$(( ( $(date +%s) - $(date -d "$since" +%s) ) / 60 ))
+              gh issue close "$open" --comment "The API answers again ($(date -u '+%d %b %Y, %H:%M') UTC). It was down for about $minutes minutes, counted from when the check first noticed."
+            fi
+            exit 0
+          fi
+
+          if [ -n "$open" ]; then
+            echo "Issue #$open is already open for this outage."
+            exit 0
+          fi
+
+          gh label create api-down --color B60205 --description "Opened and closed by the uptime check" --force
+          cat > "$RUNNER_TEMP/issue.md" <<EOF
+          The uptime check did not get a good answer from the API's \`/health\` address.
+
+          - **Answer:** HTTP $CODE \`$DETAIL\`
+          - **Noticed:** $(date -u '+%d %b %Y, %H:%M') UTC
+          - **Check:** $RUN_URL
+
+          What the answer usually means:
+
+          - **503 with \`"database":"unreachable"\`:** the API runs but cannot reach PostgreSQL. A free Supabase project
+            pauses after a week without use: open the Supabase dashboard and restore it. The API notices by itself
+            within a few minutes. Otherwise check the \`API_CONNECTION_STRING\` secret.
+          - **503 with \`"setup":"pending"\` and \`"database":"ok"\`:** the database answers, but setting it up
+            (migrations, first admin) fails. Run **Deploy API** with *startup logs* ticked and read the newest log file.
+          - **500.30, app failed to start:** the API crashed while starting. Run **Deploy API** with *startup logs*
+            ticked and read the newest file in the \`logs\` folder (docs/DEPLOY-MONSTERASP.md).
+          - **HTTP 000 (no answer at all):** the website is stopped or the address is wrong. Check it in the
+            MonsterASP.NET control panel.
+
+          This issue closes by itself when the API answers again.
+
+          @$OWNER
+          EOF
+          gh issue create --title "The API is down" --label api-down --body-file "$RUNNER_TEMP/issue.md"

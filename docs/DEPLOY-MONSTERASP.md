@@ -78,9 +78,24 @@ the web app lives, used in email links) and `API_ALLOWED_ORIGINS` (addresses of 
 ## Step 4: deploy
 
 GitHub, **Actions**, **Deploy API**, **Run workflow**. When it is green, open `https://yourname.runasp.net/health`.
-You should see `{"status":"ok"}`. That address is your API address.
+You should see `{"status":"ok","database":"ok","setup":"done"}`. That address is your API address.
 
 Run the same workflow again whenever you want to publish new code.
+
+## Step 5: the uptime check (on by itself)
+
+The **Uptime check** workflow asks `/health` every 30 minutes. `/health` runs a small query on the database, so this
+should also keep a free Supabase project from pausing for being idle (Supabase does not say exactly what counts as
+use), and it wakes the website if MonsterASP.NET stopped it.
+
+- When the API stops answering, the check opens an issue **The API is down** with what it saw and what to do.
+  GitHub emails you about new issues in your repository. When the API is back, the issue is closed with a comment
+  (another email). The runs stay green while it is down, so you are not emailed every half hour.
+- It needs the `API_URL` variable or secret from step 3. To try it now: **Actions**, **Uptime check**,
+  **Run workflow**.
+- GitHub turns scheduled workflows off in a public repository after 60 days without a commit. It emails a warning
+  first: turn it back on in the **Actions** tab.
+- It cannot wake a Supabase project that is already paused. Restore that in the Supabase dashboard.
 
 ## If it does not work
 
@@ -95,6 +110,12 @@ Run the same workflow again whenever you want to publish new code.
 
 - **The workflow fails at "Send it to the server":** a Web Deploy value is wrong, or Web Deploy is not activated
   in the control panel.
+- **`/health` answers 503 with `"database":"unreachable"`:** the API runs but cannot reach PostgreSQL. A free
+  Supabase project pauses after a week without use: restore it in the Supabase dashboard. The API tries again by
+  itself (every few minutes at most) and works as soon as the database answers, with no new deploy. If the database
+  is awake, the `API_CONNECTION_STRING` secret is wrong.
+- **`/health` answers 503 with `"setup":"pending"` but `"database":"ok"`:** the database answers but setting it up
+  (migrations, first admin) fails. Read the startup log as in the next point.
 - **The files arrive but the site shows an error (500.30 or similar):** run the workflow again with
   **startup logs** ticked, then open the `logs` folder with the control panel's file manager and read the newest
   file. Send me the error lines, without passwords. Run once more with the box unticked when it is fixed.

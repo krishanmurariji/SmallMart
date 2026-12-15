@@ -32,7 +32,7 @@ Supabase's free database is 500 MB and pauses after a week with no use. Pictures
 
 1. Sign up at northflank.com with GitHub. Create a project (the free plan offers US - Central and Europe - West; the Asia regions need a paid plan).
 2. **Create new, Service, Combined service** (build and deploy):
-   - Repository: this repository, branch `master` (merge `release-pipeline` first).
+   - Repository: this repository, branch `master`.
    - Build: **Dockerfile**, Dockerfile location `/backend/Dockerfile`, build context `/backend`.
    - Port: `8080`, protocol **HTTP**, tick **Publish this port to the internet** (this gives you the `https://` address).
    - Health check (if offered): HTTP path `/health` on port 8080.
@@ -57,9 +57,9 @@ Supabase's free database is 500 MB and pauses after a week with no use. Pictures
 
 ## Step 3: check
 
-Open `https://<your-service-address>/health`. You should see `{"status":"ok"}`. **That address is your API address**:
-use it as `api_url` in the Release workflow ([RELEASING.md](RELEASING.md)). Updates deploy by themselves when you
-push to `master` if you enabled that in the service's build settings.
+Open `https://<your-service-address>/health`. You should see `{"status":"ok","database":"ok","setup":"done"}`.
+**That address is your API address**: use it as `api_url` in the Release workflow ([RELEASING.md](RELEASING.md)).
+Updates deploy by themselves when you push to `master` if you enabled that in the service's build settings.
 
 Optional variables, same place: `Smtp__Host`, `Smtp__Port`, `Smtp__Username`, `Smtp__Password`, `Smtp__FromEmail`
 (real emails; Zoho is `smtp.zoho.in`, port 587) and `Ai__OpenAiApiKey` (adding items from a photo).

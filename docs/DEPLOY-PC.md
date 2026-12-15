@@ -76,8 +76,8 @@ docker compose ps
 ## Step 5: check
 
 Open `https://api.yourdomain.com/health` in a browser (from your phone's mobile data too). You should see
-`{"status":"ok"}`. **That address is your API address**: use it as `api_url` in the Release workflow
-([RELEASING.md](RELEASING.md)).
+`{"status":"ok","database":"ok","setup":"done"}`. **That address is your API address**: use it as `api_url` in
+the Release workflow ([RELEASING.md](RELEASING.md)).
 
 If it does not work: `docker compose logs cloudflared api`. "Bad gateway" usually means the public hostname service
 is not exactly `http://api:8080`, or the API is still starting.

@@ -84,6 +84,8 @@ builder.Services.AddSingleton<SmallMart.Api.Push.OrderPushQueue>();
 builder.Services.AddSingleton<SmallMart.Api.Push.OrderActionTokens>();
 builder.Services.AddHttpClient<SmallMart.Api.Push.IPushTransport, SmallMart.Api.Push.FcmTransport>(c => c.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddHostedService<SmallMart.Api.Push.OrderPushWorker>();
+builder.Services.AddSingleton<DatabaseSetupState>();
+builder.Services.AddHostedService<DatabaseSetupRetry>();
 
 // Reading items from photos. The key stays on the server; the app never sees it.
 builder.Services.Configure<AiOptions>(config.GetSection(AiOptions.Section));
@@ -138,7 +140,18 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(allowedOrigi
 
 var app = builder.Build();
 
-await DbSeeder.InitialiseAsync(app.Services, config);
+// A database that is asleep or out of reach must not stop the API from starting: then the host shows only
+// "500.30 app failed to start" and nothing can say why. The setup is tried again in the background
+// (DatabaseSetupRetry) and /health answers 503 until it has worked.
+try
+{
+    await DbSeeder.InitialiseAsync(app.Services, config);
+    app.Services.GetRequiredService<DatabaseSetupState>().MarkDone();
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "Database setup failed at startup. The API starts anyway and tries again in the background.");
+}
 
 if (app.Environment.IsDevelopment())
     app.MapOpenApi();
@@ -181,7 +194,16 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+// Asks the database too, so a monitor notices an API that runs but cannot reach its data. The uptime check
+// (.github/workflows/uptime.yml) calls this every 30 minutes, which should also keep a free database from pausing.
+app.MapGet("/health", async (AppDbContext db, DatabaseSetupState setup, ILoggerFactory loggers, CancellationToken ct) =>
+{
+    var database = await DatabaseProbe.AnswersAsync(db, loggers.CreateLogger("SmallMart.Api.Health"), ct);
+    var ok = database && setup.Done;
+    return Results.Json(
+        new { status = ok ? "ok" : "unavailable", database = database ? "ok" : "unreachable", setup = setup.Done ? "done" : "pending" },
+        statusCode: ok ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+});
 
 app.Run();
 
